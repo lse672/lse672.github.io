@@ -1,0 +1,13 @@
+{
+  "identifier": "com.lse672.comparateur-prix",
+  "name": "Comparateur de prix",
+  "content_type": "SN|Component",
+  "area": "editor-editor",
+  "version": "1.0.0",
+  "description": "Compare les prix au kilo / litre / unité entre Leclerc, Lidl et d'autres grandes surfaces, avec panier et mix optimal.",
+  "url": "https://lse672.github.io/standard_notes/plugins/comparateur_prix/index.html",
+  "download_url": "",
+  "latest_url": "https://lse672.github.io/standard_notes/plugins/comparateur_prix/ext.json",
+  "marketing_url": "",
+  "thumbnail_url": ""
+}

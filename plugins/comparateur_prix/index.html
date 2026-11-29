@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparateur de prix</title>
+<style>
+:root{
+  --bg:var(--sn-stylekit-background-color,#fff);
+  --fg:var(--sn-stylekit-foreground-color,#1d1d1f);
+  --bd:var(--sn-stylekit-border-color,#ddd);
+  --bg2:var(--sn-stylekit-contrast-background-color,#f4f4f6);
+  --acc:var(--sn-stylekit-info-color,#086dd6);
+  --ok:var(--sn-stylekit-success-color,#1a9a50);
+  --ko:var(--sn-stylekit-danger-color,#d0312d);
+  --mut:var(--sn-stylekit-neutral-color,#888);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--bd);background:var(--bg2);border-radius:6px;padding:5px 10px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.danger{color:var(--ko)}
+button.ghost{background:none;border:none;padding:4px 6px}
+input,select,textarea{border:1px solid var(--bd);background:var(--bg);border-radius:6px;padding:5px 7px;min-width:0}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--bd)}
+nav{display:flex;gap:2px;padding:6px 8px 0;overflow-x:auto}
+nav button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;white-space:nowrap;opacity:.7}
+nav button.on{border-bottom-color:var(--acc);opacity:1;font-weight:600}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#fff;font-size:11px;text-align:center}
+main{padding:10px;max-width:900px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
+.bar input[type=search]{flex:1 1 160px}
+.card{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.card-h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;cursor:pointer}
+.card-h b{font-size:15px}
+.cat{font-size:12px;color:var(--mut)}
+.gap{margin-left:auto;font-size:12px;color:var(--mut)}
+.row{display:grid;grid-template-columns:12px minmax(70px,1fr) auto auto 52px;gap:8px;align-items:center;padding:3px 0;font-variant-numeric:tabular-nums}
+.row.best .up{color:var(--ok);font-weight:700}
+.row.none{opacity:.45}
+.row.old .pp::after{content:" ⏳";}
+.dot{width:10px;height:10px;border-radius:50%}
+.up{text-align:right}
+.pp{font-size:12px;color:var(--mut);text-align:right}
+.diff{font-size:12px;text-align:right;color:var(--ko)}
+.promo{font-size:10px;background:var(--ko);color:#fff;border-radius:4px;padding:0 4px;margin-left:4px}
+.card-f{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--bd);padding:6px 5px;text-align:left}
+td.n,th.n{text-align:right}
+h3{margin:18px 0 8px;font-size:15px}
+.hint{font-size:12px;color:var(--mut)}
+.win{color:var(--ok);font-weight:700}
+.list-store{border-left:4px solid var(--bd);padding:4px 10px;margin:6px 0}
+.list-store ul{margin:4px 0;padding-left:18px}
+.qty{width:80px;text-align:right}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;z-index:20;overflow:auto;padding:16px 8px}
+#modal.on{display:flex}
+.dlg{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:14px;width:100%;max-width:560px}
+.dlg h2{margin:0 0 10px;font-size:17px}
+.f{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.f label{font-size:12px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sp{border:1px solid var(--bd);border-radius:8px;padding:8px;margin:8px 0}
+.sp-h{display:flex;align-items:center;gap:6px;font-weight:600;margin-bottom:6px}
+.sp-g{display:grid;grid-template-columns:1.2fr 1fr .9fr;gap:6px}
+.sp-g2{display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.dlg-f{display:flex;gap:6px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.dlg-f .left{margin-right:auto}
+#warn{display:none;background:var(--ko);color:#fff;padding:8px 10px;font-size:13px}
+#warn button{margin-left:8px}
+#mode{font-size:11px;color:var(--mut);padding:0 10px 4px}
+textarea{width:100%;min-height:140px;font:12px/1.3 ui-monospace,monospace}
+.store-line{display:flex;gap:6px;align-items:center;margin:5px 0}
+.store-line input[type=text]{flex:1}
+.store-line input[type=color]{width:38px;padding:1px;height:30px}
+</style>
+</head>
+<body>
+<div id="warn"></div>
+<header>
+  <nav id="tabs">
+    <button data-tab="products" class="on">Produits</button>
+    <button data-tab="basket">Panier <span id="bcount" class="badge" hidden></span></button>
+    <button data-tab="stores">Magasins</button>
+    <button data-tab="data">Données</button>
+  </nav>
+  <div id="mode"></div>
+</header>
+<main id="view"></main>
+<div id="modal"><div class="dlg" id="dlg"></div></div>
+
+<script>
+"use strict";
+/* ================= Modèle ================= */
+const FAMILIES = {
+  poids:  {base:"kg", label:"Poids",  units:{g:0.001, kg:1}},
+  volume: {base:"L",  label:"Volume", units:{ml:0.001, cl:0.01, L:1}},
+  piece:  {base:"u",  label:"Pièce",  units:{u:1}}
+};
+const OLD_DAYS = 90;
+const DEFAULT = () => ({
+  version: 1,
+  refStore: "leclerc",
+  stores: [
+    {id:"leclerc", name:"Leclerc", color:"#0a5fb4"},
+    {id:"lidl",    name:"Lidl",    color:"#e2b100"}
+  ],
+  products: [],
+  basket: {}
+});
+
+let state = DEFAULT();
+let tab = "products";
+let ui = {q:"", cat:"", sort:"name"};
+let readOnly = false;
+
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const today = () => new Date().toISOString().slice(0, 10);
+const num = v => { const x = parseFloat(String(v ?? "").replace(",", ".").replace(/\s/g, "")); return isFinite(x) ? x : NaN; };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur = x => isFinite(x) ? x.toLocaleString("fr-FR", {style:"currency", currency:"EUR"}) : "–";
+const pct = x => (x >= 0 ? "+" : "") + Math.round(x * 100) + " %";
+const fmtDate = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(2, 4) : "";
+const daysSince = d => d ? (Date.now() - new Date(d + "T12:00:00").getTime()) / 864e5 : Infinity;
+const storeById = id => state.stores.find(s => s.id === id);
+const fam = p => FAMILIES[p.family] || FAMILIES.poids;
+const unitPrice = r => r && r.qty > 0 ? r.price / r.qty : NaN;
+
+function fmtQty(q, family) {
+  if (!isFinite(q)) return "";
+  const n = (x, d=2) => (+x.toFixed(d)).toLocaleString("fr-FR");
+  if (family === "poids")  return q < 1 ? n(q * 1000, 0) + " g" : n(q) + " kg";
+  if (family === "volume") return q < 0.1 ? n(q * 1000, 0) + " ml" : q < 1 ? n(q * 100, 1) + " cl" : n(q) + " L";
+  return n(q) + " u";
+}
+function bestUnitUnit(qBase, family) { // meilleure unité d'affichage pour un champ de saisie
+  if (family === "poids")  return qBase < 1 ? ["g", qBase * 1000] : ["kg", qBase];
+  if (family === "volume") return qBase < 1 ? ["cl", qBase * 100] : ["L", qBase];
+  return ["u", qBase];
+}
+/* prix triés pour un produit */
+function ranked(p) {
+  const out = state.stores.map(s => ({store:s, rec:p.prices[s.id], up:unitPrice(p.prices[s.id])}));
+  out.sort((a, b) => (isFinite(a.up) ? a.up : Infinity) - (isFinite(b.up) ? b.up : Infinity));
+  return out;
+}
+function bestOf(p) { const r = ranked(p).filter(x => isFinite(x.up)); return r.length ? r[0] : null; }
+function maxGap(p) {
+  const r = ranked(p).filter(x => isFinite(x.up));
+  return r.length > 1 ? r[r.length - 1].up / r[0].up - 1 : 0;
+}
+function trend(rec) {
+  if (!rec || !rec.history || !rec.history.length) return "";
+  const prev = rec.history[rec.history.length - 1];
+  const a = prev.price / prev.qty, b = rec.price / rec.qty;
+  if (!isFinite(a) || Math.abs(b / a - 1) < 0.005) return "";
+  return b > a ? ` <span style="color:var(--ko)" title="était ${eur(a)}">▲</span>` : ` <span style="color:var(--ok)" title="était ${eur(a)}">▼</span>`;
+}
+/* indice des prix par magasin vs magasin de référence (moyenne géométrique des ratios) */
+function storeIndex(sid) {
+  const ref = state.refStore;
+  let logSum = 0, n = 0;
+  for (const p of state.products) {
+    const a = unitPrice(p.prices[sid]), b = unitPrice(p.prices[ref]);
+    if (isFinite(a) && isFinite(b) && b > 0) { logSum += Math.log(a / b); n++; }
+  }
+  return n ? {idx: 100 * Math.exp(logSum / n), n} : {idx: NaN, n: 0};
+}
+function winsCount() {
+  const w = {}; state.stores.forEach(s => w[s.id] = 0);
+  for (const p of state.products) {
+    const r = ranked(p).filter(x => isFinite(x.up));
+    if (r.length > 1) w[r[0].store.id]++;
+  }
+  return w;
+}
+function previewText() {
+  const n = state.products.length;
+  if (!n) return "Comparateur de prix (vide)";
+  const w = winsCount();
+  const parts = state.stores.filter(s => w[s.id]).map(s => `${s.name} ${w[s.id]}`);
+  return `${n} produit${n > 1 ? "s" : ""} · moins cher : ${parts.join(", ") || "–"}`;
+}
+
+/* ================= Standard Notes (component relay minimal) ================= */
+const SN = {registered:false, standalone:false, origin:null, sessionKey:null, item:null, cbs:{}, lastSaved:null};
+function snPost(action, data, cb) {
+  const messageId = uid();
+  if (cb) SN.cbs[messageId] = cb;
+  const target = SN.origin && SN.origin !== "null" && !SN.origin.startsWith("file") ? SN.origin : "*";
+  window.parent.postMessage({action, data, messageId, sessionKey:SN.sessionKey, api:"component"}, target);
+}
+function applyThemes(urls) {
+  document.querySelectorAll("link[data-sn-theme]").forEach(l => l.remove());
+  (urls || []).forEach(u => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet"; l.href = u; l.dataset.snTheme = "1";
+    document.head.appendChild(l);
+  });
+}
+window.addEventListener("message", e => {
+  if (e.source && e.source !== window.parent) return;
+  let m = e.data;
+  if (typeof m === "string") { try { m = JSON.parse(m); } catch { return; } }
+  if (!m || !m.action) return;
+  if (m.action === "component-registered") {
+    SN.registered = true; SN.sessionKey = m.sessionKey; SN.origin = e.origin;
+    applyThemes(m.componentData?.activeThemeUrls || m.data?.activeThemeUrls);
+    setMode("");
+    snPost("stream-context-item", {}, onItem);
+  } else if (m.action === "themes") {
+    applyThemes(m.data?.themes);
+  } else if (m.action === "reply") {
+    const cb = SN.cbs[m.original?.messageId];
+    if (cb) cb(m.data || {});
+  }
+});
+function onItem(data) {
+  const item = data.item;
+  if (!item || item.isMetadataUpdate) return;
+  const text = item.content?.text || "";
+  const sameNote = SN.item && SN.item.uuid === item.uuid;
+  SN.item = item;
+  if (sameNote && text === SN.lastSaved) return; // écho de notre propre sauvegarde
+  load(text);
+}
+setTimeout(() => {
+  if (SN.registered) return;
+  SN.standalone = true;
+  setMode("Mode autonome (hors Standard Notes) — données dans ce navigateur");
+  let t = ""; try { t = localStorage.getItem("comparateur_prix") || ""; } catch {}
+  load(t);
+}, 1200);
+
+function load(text) {
+  hideWarn(); readOnly = false;
+  if (!text.trim()) { state = DEFAULT(); render(); return; }
+  try {
+    const d = JSON.parse(text);
+    if (!d || !Array.isArray(d.products) || !Array.isArray(d.stores)) throw 0;
+    state = Object.assign(DEFAULT(), d);
+    state.basket = state.basket || {};
+    state.products.forEach(p => { p.prices = p.prices || {}; p.family = p.family || "poids"; });
+    if (!storeById(state.refStore)) state.refStore = state.stores[0]?.id;
+  } catch {
+    readOnly = true;
+    state = DEFAULT();
+    showWarn("Cette note contient déjà du texte qui n'est pas un comparateur. Rien ne sera écrit tant que tu n'as pas choisi.",
+      "Remplacer par un comparateur vide", () => { readOnly = false; hideWarn(); save(true); render(); });
+  }
+  render();
+}
+let saveTimer = null;
+function save(now) {
+  if (readOnly) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(doSave, now ? 0 : 350);
+  updateBadge();
+}
+function doSave() {
+  const text = JSON.stringify(state);
+  if (SN.standalone) { try { localStorage.setItem("comparateur_prix", text); } catch {} return; }
+  if (!SN.item) return;
+  SN.lastSaved = text;
+  const content = Object.assign({}, SN.item.content, {text, preview_plain: previewText()});
+  SN.item = Object.assign({}, SN.item, {content});
+  snPost("save-items", {items: [{uuid:SN.item.uuid, content_type:SN.item.content_type, content, clientData:SN.item.clientData}]});
+}
+function setMode(t) { document.getElementById("mode").textContent = t; }
+function showWarn(msg, btn, fn) {
+  const w = document.getElementById("warn");
+  w.innerHTML = esc(msg) + (btn ? ` <button>${esc(btn)}</button>` : "");
+  w.style.display = "block";
+  if (btn) w.querySelector("button").onclick = fn;
+}
+function hideWarn() { document.getElementById("warn").style.display = "none"; }
+
+/* ================= Rendu ================= */
+const view = document.getElementById("view");
+document.getElementById("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]"); if (!b) return;
+  tab = b.dataset.tab;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+function updateBadge() {
+  const n = Object.keys(state.basket).filter(id => state.products.some(p => p.id === id)).length;
+  const b = document.getElementById("bcount");
+  b.hidden = !n; b.textContent = n;
+}
+function render() {
+  updateBadge();
+  ({products:renderProducts, basket:renderBasket, stores:renderStores, data:renderData})[tab]();
+}
+
+/* ---- Produits ---- */
+function categories() { return [...new Set(state.products.map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")); }
+function renderProducts() {
+  const cats = categories();
+  let list = state.products.filter(p => {
+    if (ui.cat && p.category !== ui.cat) return false;
+    if (ui.q && !(p.name + " " + (p.category || "")).toLowerCase().includes(ui.q.toLowerCase())) return false;
+    return true;
+  });
+  const sorters = {
+    name: (a, b) => a.name.localeCompare(b.name, "fr"),
+    cat:  (a, b) => (a.category || "~").localeCompare(b.category || "~", "fr") || a.name.localeCompare(b.name, "fr"),
+    gap:  (a, b) => maxGap(b) - maxGap(a)
+  };
+  list.sort(sorters[ui.sort]);
+  view.innerHTML = `
+    <div class="bar">
+      <input type="search" id="q" placeholder="Rechercher…" value="${esc(ui.q)}">
+      <select id="cat"><option value="">Toutes catégories</option>${cats.map(c => `<option ${c === ui.cat ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+      <select id="sort">
+        <option value="name" ${ui.sort === "name" ? "selected" : ""}>Tri : nom</option>
+        <option value="cat" ${ui.sort === "cat" ? "selected" : ""}>Tri : catégorie</option>
+        <option value="gap" ${ui.sort === "gap" ? "selected" : ""}>Tri : plus gros écart</option>
+      </select>
+      <button class="pri" id="add">＋ Produit</button>
+    </div>
+    <div id="list">${list.length ? list.map(cardHTML).join("") :
+      `<div class="empty">${state.products.length ? "Aucun produit ne correspond." :
+        "Aucun produit pour l'instant.<br>Ajoute un produit puis saisis les prix relevés dans chaque magasin.<br><br><button id='demo'>Charger un exemple (prix fictifs)</button>"}</div>`}</div>
+    <p class="hint">Les prix sont comparés au kilo / litre / à l'unité, quelle que soit la taille du paquet. ⏳ = prix relevé il y a plus de ${OLD_DAYS} jours.</p>`;
+  const q = document.getElementById("q");
+  q.oninput = () => { ui.q = q.value; const pos = q.selectionStart; renderProducts(); const nq = document.getElementById("q"); nq.focus(); nq.setSelectionRange(pos, pos); };
+  document.getElementById("cat").onchange = e => { ui.cat = e.target.value; renderProducts(); };
+  document.getElementById("sort").onchange = e => { ui.sort = e.target.value; renderProducts(); };
+  document.getElementById("add").onclick = () => editProduct(null);
+  const demo = document.getElementById("demo"); if (demo) demo.onclick = loadDemo;
+  document.getElementById("list").onclick = e => {
+    const card = e.target.closest(".card"); if (!card) return;
+    const id = card.dataset.id;
+    if (e.target.closest("[data-basket]")) { toggleBasket(id); renderProducts(); return; }
+    if (e.target.closest(".card-h") || e.target.closest("[data-edit]")) editProduct(id);
+  };
+}
+function cardHTML(p) {
+  const r = ranked(p), best = r.find(x => isFinite(x.up)), f = fam(p);
+  const g = maxGap(p);
+  const rows = r.map(x => {
+    if (!isFinite(x.up)) return `<div class="row none"><span class="dot" style="background:${esc(x.store.color)}"></span><span>${esc(x.store.name)}</span><span class="up">–</span><span class="pp"></span><span class="diff"></span></div>`;
+    const isBest = best && x.up === best.up && r.filter(y => isFinite(y.up)).length > 1;
+    const d = best ? x.up / best.up - 1 : 0;
+    const old = daysSince(x.rec.date) > OLD_DAYS;
+    return `<div class="row ${isBest ? "best" : ""} ${old ? "old" : ""}" title="Relevé le ${fmtDate(x.rec.date)}">
+      <span class="dot" style="background:${esc(x.store.color)}"></span>
+      <span>${esc(x.store.name)}${x.rec.promo ? '<span class="promo">PROMO</span>' : ""}</span>
+      <span class="up">${eur(x.up)}/${f.base}${trend(x.rec)}</span>
+      <span class="pp">${eur(x.rec.price)} · ${fmtQty(x.rec.qty, p.family)}</span>
+      <span class="diff">${d > 0.0005 ? pct(d) : ""}</span></div>`;
+  }).join("");
+  const inB = state.basket[p.id] != null;
+  return `<div class="card" data-id="${p.id}">
+    <div class="card-h"><b>${esc(p.name)}</b><span class="cat">${esc(p.category || "")}</span>${g > 0.0005 ? `<span class="gap">écart ${pct(g)}</span>` : ""}</div>
+    ${rows}
+    <div class="card-f"><button class="ghost" data-edit>✎ Modifier</button><button data-basket>${inB ? "✓ Dans le panier" : "＋ Panier"}</button></div>
+  </div>`;
+}
+function toggleBasket(id) {
+  if (state.basket[id] != null) delete state.basket[id];
+  else {
+    const p = state.products.find(x => x.id === id);
+    const qs = Object.values(p.prices).map(r => r.qty).filter(q => q > 0);
+    state.basket[id] = qs.length ? Math.min(...qs) : 1;
+  }
+  save();
+}
+
+/* ---- Éditeur de produit ---- */
+const modal = document.getElementById("modal"), dlg = document.getElementById("dlg");
+function closeModal() { modal.classList.remove("on"); dlg.innerHTML = ""; }
+modal.addEventListener("click", e => { if (e.target === modal) closeModal(); });
+function unitOptions(family, sel) {
+  return Object.keys(FAMILIES[family].units).map(u => `<option ${u === sel ? "selected" : ""}>${u}</option>`).join("");
+}
+function editProduct(id) {
+  const orig = id ? state.products.find(p => p.id === id) : null;
+  const p = orig ? JSON.parse(JSON.stringify(orig)) : {id:uid(), name:"", category:ui.cat || "", family:"poids", prices:{}};
+  const storeBlock = s => {
+    const r = p.prices[s.id];
+    const [u, qv] = r ? bestUnitUnit(r.qty, p.family) : [Object.keys(FAMILIES[p.family].units)[0], ""];
+    return `<div class="sp" data-sid="${s.id}">
+      <div class="sp-h"><span class="dot" style="background:${esc(s.color)}"></span>${esc(s.name)}<span class="hint sp-up" style="margin-left:auto"></span></div>
+      <div class="sp-g">
+        <input inputmode="decimal" class="i-price" placeholder="Prix €" value="${r ? String(r.price).replace(".", ",") : ""}">
+        <input inputmode="decimal" class="i-qty" placeholder="Quantité" value="${r ? String(+qv.toFixed(3)).replace(".", ",") : ""}">
+        <select class="i-unit">${unitOptions(p.family, u)}</select>
+      </div>
+      <div class="sp-g2">
+        <label><input type="checkbox" class="i-promo" ${r && r.promo ? "checked" : ""}> Promo</label>
+        <label class="hint">Relevé le <input type="date" class="i-date" value="${r ? r.date : today()}"></label>
+        ${r && r.history && r.history.length ? `<span class="hint">${r.history.length} ancien${r.history.length > 1 ? "s" : ""} prix</span>` : ""}
+      </div></div>`;
+  };
+  dlg.innerHTML = `
+    <h2>${orig ? "Modifier le produit" : "Nouveau produit"}</h2>
+    <div class="f"><label>Nom</label><input id="e-name" value="${esc(p.name)}" placeholder="ex. Lait demi-écrémé"></div>
+    <div class="grid2">
+      <div class="f"><label>Catégorie</label><input id="e-cat" list="e-cats" value="${esc(p.category || "")}" placeholder="ex. Crèmerie">
+        <datalist id="e-cats">${categories().map(c => `<option value="${esc(c)}">`).join("")}</datalist></div>
+      <div class="f"><label>Comparer au</label><select id="e-fam">
+        ${Object.entries(FAMILIES).map(([k, v]) => `<option value="${k}" ${k === p.family ? "selected" : ""}>${v.label} (€/${v.base})</option>`).join("")}
+      </select></div>
+    </div>
+    <p class="hint">Saisis le prix du paquet et sa contenance : le prix au ${fam(p).base} est calculé tout seul. Laisse vide si le produit n'existe pas dans ce magasin.</p>
+    <div id="e-stores">${state.stores.map(storeBlock).join("")}</div>
+    <div class="dlg-f">
+      ${orig ? `<button class="danger left" id="e-del">Supprimer</button>` : ""}
+      <button id="e-cancel">Annuler</button><button class="pri" id="e-save">Enregistrer</button>
+    </div>`;
+  modal.classList.add("on");
+  const $ = s => dlg.querySelector(s);
+  const refreshUP = () => {
+    dlg.querySelectorAll(".sp").forEach(b => {
+      const pr = num(b.querySelector(".i-price").value), q = num(b.querySelector(".i-qty").value);
+      const fm = FAMILIES[$("#e-fam").value];
+      const mult = fm.units[b.querySelector(".i-unit").value] || 1;
+      b.querySelector(".sp-up").textContent = pr > 0 && q > 0 ? eur(pr / (q * mult)) + "/" + fm.base : "";
+    });
+  };
+  dlg.addEventListener("input", refreshUP);
+  $("#e-fam").onchange = () => {
+    const f = $("#e-fam").value;
+    dlg.querySelectorAll(".i-unit").forEach(s => s.innerHTML = unitOptions(f, Object.keys(FAMILIES[f].units)[0]));
+    refreshUP();
+  };
+  refreshUP();
+  $("#e-cancel").onclick = closeModal;
+  if (orig) {
+    let armed = false;
+    $("#e-del").onclick = e => {
+      if (!armed) { armed = true; e.target.textContent = "Confirmer la suppression ?"; return; }
+      state.products = state.products.filter(x => x.id !== id);
+      delete state.basket[id];
+      save(); closeModal(); render();
+    };
+  }
+  $("#e-save").onclick = () => {
+    const name = $("#e-name").value.trim();
+    if (!name) { $("#e-name").focus(); $("#e-name").style.borderColor = "var(--ko)"; return; }
+    p.name = name;
+    p.category = $("#e-cat").value.trim();
+    p.family = $("#e-fam").value;
+    const fm = FAMILIES[p.family];
+    dlg.querySelectorAll(".sp").forEach(b => {
+      const sid = b.dataset.sid;
+      const price = num(b.querySelector(".i-price").value);
+      const qIn = num(b.querySelector(".i-qty").value);
+      const qty = qIn * (fm.units[b.querySelector(".i-unit").value] || 1);
+      const old = orig && orig.prices[sid];
+      if (!(price > 0 && qty > 0)) { delete p.prices[sid]; return; }
+      const rec = {
+        price: Math.round(price * 100) / 100,
+        qty: +qty.toFixed(6),
+        promo: b.querySelector(".i-promo").checked,
+        date: b.querySelector(".i-date").value || today(),
+        history: old && old.history ? old.history.slice() : []
+      };
+      if (old && (old.price !== rec.price || Math.abs(old.qty - rec.qty) > 1e-9)) {
+        rec.history.push({date: old.date, price: old.price, qty: old.qty, promo: !!old.promo});
+        if (rec.history.length > 30) rec.history = rec.history.slice(-30);
+      }
+      p.prices[sid] = rec;
+    });
+    if (orig) Object.assign(orig, p); else state.products.push(p);
+    save(); closeModal(); render();
+  };
+  if (!orig) setTimeout(() => $("#e-name").focus(), 50);
+}
+
+/* ---- Panier ---- */
+function renderBasket() {
+  const items = Object.entries(state.basket)
+    .map(([id, q]) => ({p: state.products.find(x => x.id === id), q}))
+    .filter(x => x.p);
+  if (!items.length) {
+    view.innerHTML = `<div class="empty">Panier vide.<br>Ajoute des produits depuis l'onglet <b>Produits</b> avec « ＋ Panier ».</div>`;
+    return;
+  }
+  // totaux par magasin
+  const tot = {}; state.stores.forEach(s => tot[s.id] = {sum:0, missing:[]});
+  let mix = 0; const mixBy = {}; let mixMissing = [];
+  for (const {p, q} of items) {
+    for (const s of state.stores) {
+      const up = unitPrice(p.prices[s.id]);
+      if (isFinite(up)) tot[s.id].sum += up * q; else tot[s.id].missing.push(p.name);
+    }
+    const b = bestOf(p);
+    if (b) { mix += b.up * q; (mixBy[b.store.id] = mixBy[b.store.id] || []).push({p, q, cost: b.up * q}); }
+    else mixMissing.push(p.name);
+  }
+  const complete = state.stores.filter(s => !tot[s.id].missing.length);
+  const bestSingle = complete.length ? complete.reduce((a, b) => tot[a.id].sum <= tot[b.id].sum ? a : b) : null;
+  const rowsItems = items.map(({p, q}) => {
+    const b = bestOf(p), f = fam(p);
+    return `<tr data-id="${p.id}">
+      <td>${esc(p.name)}<br><span class="hint">${b ? `${esc(b.store.name)} · ${eur(b.up)}/${f.base}` : "aucun prix"}</span></td>
+      <td class="n"><input class="qty" inputmode="decimal" value="${String(+q.toFixed(3)).replace(".", ",")}"> ${f.base}</td>
+      <td class="n">${b ? eur(b.up * q) : "–"}</td>
+      <td class="n"><button class="ghost" data-rm title="Retirer">✕</button></td></tr>`;
+  }).join("");
+  const rowsStores = state.stores.map(s => {
+    const t = tot[s.id], isBest = bestSingle && s.id === bestSingle.id;
+    return `<tr><td><span class="dot" style="display:inline-block;background:${esc(s.color)}"></span> ${esc(s.name)}</td>
+      <td class="n ${isBest ? "win" : ""}">${eur(t.sum)}</td>
+      <td class="hint">${t.missing.length ? `manque ${t.missing.length} : ${esc(t.missing.join(", "))}` : (bestSingle && !isBest ? "+" + eur(t.sum - tot[bestSingle.id].sum) : isBest ? "le moins cher" : "")}</td></tr>`;
+  }).join("");
+  const nStoresMix = Object.keys(mixBy).length;
+  const saving = bestSingle ? tot[bestSingle.id].sum - mix : NaN;
+  view.innerHTML = `
+    <div class="bar"><span class="hint" style="flex:1">Quantités au kg / L / unité (ex. 0,5 kg = 500 g).</span><button class="danger" id="clear">Vider le panier</button></div>
+    <table id="btab"><thead><tr><th>Produit</th><th class="n">Quantité</th><th class="n">Meilleur coût</th><th></th></tr></thead><tbody>${rowsItems}</tbody></table>
+    <h3>Tout acheter dans un seul magasin</h3>
+    <table><tbody>${rowsStores}</tbody></table>
+    <h3>Mix optimal (chaque produit au moins cher)</h3>
+    <p><b>${eur(mix)}</b> en ${nStoresMix} magasin${nStoresMix > 1 ? "s" : ""}${isFinite(saving) && saving > 0.005 ? ` — économie de <span class="win">${eur(saving)}</span> (${pct(-saving / tot[bestSingle.id].sum)}) par rapport à tout prendre chez ${esc(bestSingle.name)}` : ""}${mixMissing.length ? `<br><span class="hint">Sans prix : ${esc(mixMissing.join(", "))}</span>` : ""}</p>
+    ${state.stores.filter(s => mixBy[s.id]).map(s => `
+      <div class="list-store" style="border-left-color:${esc(s.color)}"><b>${esc(s.name)}</b> — ${eur(mixBy[s.id].reduce((a, x) => a + x.cost, 0))}
+        <ul>${mixBy[s.id].map(x => `<li>${esc(x.p.name)} — ${fmtQty(x.q, x.p.family)} · ${eur(x.cost)}</li>`).join("")}</ul></div>`).join("")}`;
+  document.getElementById("clear").onclick = e => {
+    if (e.target.dataset.armed) { state.basket = {}; save(); renderBasket(); }
+    else { e.target.dataset.armed = 1; e.target.textContent = "Confirmer ?"; }
+  };
+  const tb = document.getElementById("btab");
+  tb.addEventListener("change", e => {
+    if (!e.target.classList.contains("qty")) return;
+    const id = e.target.closest("tr").dataset.id, v = num(e.target.value);
+    if (v > 0) { state.basket[id] = v; save(); }
+    renderBasket();
+  });
+  tb.addEventListener("click", e => {
+    if (!e.target.closest("[data-rm]")) return;
+    delete state.basket[e.target.closest("tr").dataset.id]; save(); renderBasket();
+  });
+}
+
+/* ---- Magasins ---- */
+function renderStores() {
+  const w = winsCount();
+  const ref = storeById(state.refStore);
+  view.innerHTML = `
+    <h3>Indice des prix</h3>
+    <p class="hint">Base 100 = ${esc(ref ? ref.name : "?")}. Calculé sur les produits relevés dans les deux magasins (moyenne des écarts au kilo/litre).</p>
+    <table><thead><tr><th>Magasin</th><th class="n">Indice</th><th class="n">Produits comparés</th><th class="n">Le moins cher sur</th></tr></thead><tbody>
+    ${state.stores.map(s => { const ix = storeIndex(s.id); return `<tr>
+      <td><span class="dot" style="display:inline-block;background:${esc(s.color)}"></span> ${esc(s.name)}</td>
+      <td class="n ${isFinite(ix.idx) && ix.idx < 99.95 ? "win" : ""}">${isFinite(ix.idx) ? ix.idx.toFixed(1) : "–"}</td>
+      <td class="n">${s.id === state.refStore ? "réf." : ix.n}</td>
+      <td class="n">${w[s.id]}</td></tr>`; }).join("")}
+    </tbody></table>
+    <h3>Mes magasins</h3>
+    <div id="slist">${state.stores.map(s => `
+      <div class="store-line" data-sid="${s.id}">
+        <input type="radio" name="ref" ${s.id === state.refStore ? "checked" : ""} title="Magasin de référence">
+        <input type="color" value="${esc(s.color)}">
+        <input type="text" value="${esc(s.name)}">
+        <button class="ghost danger" data-del title="Supprimer">✕</button>
+      </div>`).join("")}</div>
+    <p class="hint">● = magasin de référence pour l'indice. Supprimer un magasin efface aussi ses prix.</p>
+    <div class="bar"><input id="newstore" placeholder="ex. Carrefour, Intermarché, Aldi…" list="known"><datalist id="known">
+      ${["Carrefour","Carrefour Market","Intermarché","Auchan","Super U","Aldi","Netto","Casino","Monoprix","Franprix","Grand Frais","Leader Price","Cora","Biocoop"].map(n => `<option value="${n}">`).join("")}
+    </datalist><button class="pri" id="addstore">＋ Ajouter</button></div>`;
+  const sl = document.getElementById("slist");
+  sl.addEventListener("change", e => {
+    const line = e.target.closest(".store-line"); if (!line) return;
+    const s = storeById(line.dataset.sid);
+    if (e.target.type === "radio") state.refStore = s.id;
+    if (e.target.type === "color") s.color = e.target.value;
+    if (e.target.type === "text" && e.target.value.trim()) s.name = e.target.value.trim();
+    save(); renderStores();
+  });
+  sl.addEventListener("click", e => {
+    const b = e.target.closest("[data-del]"); if (!b) return;
+    if (state.stores.length <= 1) return;
+    if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Supprimer ?"; return; }
+    const sid = b.closest(".store-line").dataset.sid;
+    state.stores = state.stores.filter(s => s.id !== sid);
+    state.products.forEach(p => delete p.prices[sid]);
+    if (state.refStore === sid) state.refStore = state.stores[0].id;
+    save(); renderStores();
+  });
+  const PALETTE = ["#d6001c","#00843d","#7b2d8e","#e4007c","#ff6f00","#00a3e0","#5d4037","#455a64"];
+  document.getElementById("addstore").onclick = () => {
+    const inp = document.getElementById("newstore"), name = inp.value.trim();
+    if (!name) return inp.focus();
+    state.stores.push({id: uid(), name, color: PALETTE[state.stores.length % PALETTE.length]});
+    save(); renderStores();
+  };
+}
+
+/* ---- Données ---- */
+function renderData() {
+  const json = JSON.stringify(state, null, 1);
+  view.innerHTML = `
+    <h3>Exporter / importer (JSON)</h3>
+    <p class="hint">Copie ce texte pour sauvegarder, ou colle un export puis « Importer ». L'import remplace tout.</p>
+    <textarea id="json">${esc(json)}</textarea>
+    <div class="bar" style="margin-top:6px"><button id="copy">Copier</button><button id="imp" class="pri">Importer</button><span id="msg" class="hint"></span></div>
+    <h3>Export CSV (tableur)</h3>
+    <textarea id="csv" readonly>${esc(toCSV())}</textarea>
+    <div class="bar" style="margin-top:6px"><button id="copycsv">Copier le CSV</button></div>`;
+  const msg = t => document.getElementById("msg").textContent = t;
+  const copy = id => { const t = document.getElementById(id); t.select(); try { navigator.clipboard.writeText(t.value).then(() => msg("Copié ✓"), () => document.execCommand("copy")); } catch { document.execCommand("copy"); } };
+  document.getElementById("copy").onclick = () => copy("json");
+  document.getElementById("copycsv").onclick = () => copy("csv");
+  document.getElementById("imp").onclick = e => {
+    try {
+      const d = JSON.parse(document.getElementById("json").value);
+      if (!Array.isArray(d.products) || !Array.isArray(d.stores)) throw 0;
+      if (!e.target.dataset.armed) { e.target.dataset.armed = 1; e.target.textContent = "Confirmer (remplace tout) ?"; return; }
+      readOnly = false; hideWarn();
+      load(JSON.stringify(d)); save(true); msg("Importé ✓");
+    } catch { msg("JSON invalide."); }
+  };
+}
+function toCSV() {
+  const head = ["Produit", "Catégorie", "Unité"];
+  state.stores.forEach(s => head.push(`${s.name} prix`, `${s.name} quantité`, `${s.name} prix/unité`, `${s.name} date`));
+  const q = v => /[;"\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  const n = x => isFinite(x) ? String(+x.toFixed(4)).replace(".", ",") : "";
+  const lines = [head.map(q).join(";")];
+  for (const p of state.products) {
+    const row = [p.name, p.category || "", fam(p).base];
+    state.stores.forEach(s => { const r = p.prices[s.id]; row.push(r ? n(r.price) : "", r ? n(r.qty) : "", n(unitPrice(r)), r ? r.date : ""); });
+    lines.push(row.map(q).join(";"));
+  }
+  return lines.join("\n");
+}
+
+/* ---- Exemple ---- */
+function loadDemo() {
+  const d = today();
+  const mk = (name, category, family, a, b) => {
+    const p = {id: uid(), name, category, family, prices: {}};
+    if (a) p.prices.leclerc = {price: a[0], qty: a[1], promo: false, date: d, history: []};
+    if (b) p.prices.lidl = {price: b[0], qty: b[1], promo: false, date: d, history: []};
+    return p;
+  };
+  state.products.push(
+    mk("EXEMPLE Lait demi-écrémé", "Crèmerie", "volume", [1.05, 1], [0.99, 1]),
+    mk("EXEMPLE Pâtes spaghetti", "Épicerie", "poids", [0.95, 0.5], [1.69, 1]),
+    mk("EXEMPLE Œufs plein air", "Crèmerie", "piece", [2.60, 12], [1.45, 6]),
+    mk("EXEMPLE Café moulu", "Épicerie", "poids", [3.20, 0.25], null)
+  );
+  save(); renderProducts();
+}
+
+render();
+</script>
+</body>
+</html>
