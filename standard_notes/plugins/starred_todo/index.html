@@ -209,6 +209,7 @@
     <span id="scaleFilters" style="display:contents"></span>
     </span>
     <button class="btn small" id="groupBtn" type="button">Group by category</button>
+    <button class="btn small primary" id="resortBtn" type="button" hidden title="Ratings changed — apply the sorting again">↻ Re-sort</button>
     <button class="btn small" id="doneBtn" type="button">Show done</button>
   </div>
 
@@ -252,7 +253,7 @@
   window.setTimeout = (fn, ms) => nativeST(typeof fn === "function" ? guard(fn, "timer") : fn, ms);
   window.addEventListener("error", (e) => dbg("JS error: " + e.message + (e.filename ? " @ " + e.filename + ":" + e.lineno : "") + (e.error ? " — " + describe(e.error) : "")));
   window.addEventListener("unhandledrejection", (e) => dbg("Unhandled promise: " + describe(e.reason)));
-  dbg("plugin v3.8.3 starting — " + navigator.userAgent + " — origin: " + (location.origin || "?") + ", in iframe: " + (window.parent !== window));
+  dbg("plugin v3.9.0 starting — " + navigator.userAgent + " — origin: " + (location.origin || "?") + ", in iframe: " + (window.parent !== window));
 
   // ---------- State ----------
   const DEFAULT_VIEW = { sort1: "love", dir1: "desc", sort2: "none", dir2: "asc",
@@ -408,6 +409,7 @@
   }
 
   function commit() { render(); save(); }
+  $("resortBtn").addEventListener("click", () => { unfreeze(); render(); });
 
   // ---------- Sorting & filtering ----------
   const catKey = (t) => t.categories.length ? [...t.categories].sort(cmpStr)[0] : null;
@@ -447,7 +449,22 @@
     return v.filterTags.every((tag) => hasCI(t.tags, tag));   // must carry ALL selected tags
   }
 
+  // Rating a game doesn't move it: the current order is frozen until the user asks to re-sort
+  // (or changes sorting/filters/grouping, adds a game, or opens another note).
+  let frozen = null;   // { ids: [...], viewSig: "..." }
+  const viewSig = () => JSON.stringify(state.view);
+  function freezeOrder() {
+    if (frozen) return;
+    frozen = { ids: sortedVisible().map((t) => t.id), viewSig: viewSig() };
+  }
+  function unfreeze() { frozen = null; }
+
   function sortedVisible() {
+    if (frozen && frozen.viewSig === viewSig()) {
+      const byId = new Map(state.todos.map((t) => [t.id, t]));
+      return frozen.ids.map((id) => byId.get(id)).filter(Boolean);   // same rows, same order
+    }
+    frozen = null;
     const v = state.view;
     const c1 = compareBy(v.sort1, v.dir1);
     const c2 = v.sort2 !== "none" ? compareBy(v.sort2, v.dir2) : () => 0;
@@ -616,6 +633,7 @@
     $("list").innerHTML = html;
 
     const open = openTodos.length;
+    $("resortBtn").hidden = !(frozen && frozen.viewSig === viewSig());
     $("summary").textContent = `${open} open · ${state.todos.length - open} done` +
       (items.length !== state.todos.length ? ` · ${new Set(items.map((t) => t.id)).size} shown` : "");
     $("clearDone").style.visibility = state.todos.some((t) => t.done) ? "visible" : "hidden";
@@ -654,6 +672,7 @@
   }
 
   $("addForm").addEventListener("submit", (e) => {
+    unfreeze();
     e.preventDefault();
     const raw = $("newText").value.trim();
     if (!raw) return;
@@ -715,6 +734,7 @@
       const sc = sb.closest(".scale"), t = find(sc.dataset.id), k = sc.dataset.key;
       const n = +sb.dataset.level;
       openPicker = null;
+      freezeOrder();
       t[k] = t[k] === n ? 0 : n;   // tap the same bar again to clear
       return commit();
     }
@@ -722,6 +742,7 @@
     if (hb) {
       const t = find(hb.closest(".hearts").dataset.id);
       const v = +hb.dataset.love;
+      freezeOrder();
       t.love = t.love === v ? 0 : v;     // tap the same bar again to go back to neutral
       return commit();
     }
@@ -841,7 +862,7 @@
     if (!$("snLog").hidden) $("snLog").textContent = SN.log.join("\n");
   }
   let diagOpen = false;
-  const VERSION = "3.8.3";
+  const VERSION = "3.9.0";
   $("diagBtn").addEventListener("click", () => { diagOpen = !diagOpen; $("snLog").hidden = !diagOpen; updateStatus(); if (!diagOpen && currentNote) $("snStatus").hidden = true; });
   $("snDetailsBtn").addEventListener("click", () => {
     $("snLog").hidden = !$("snLog").hidden;
@@ -869,6 +890,7 @@
       if (!isNewNote && text === lastSavedText) return;   // echo of our own save
       if (isNewNote) { editingId = null; openPicker = null; }
       lastSavedText = text;
+      unfreeze();
       state = parseText(text);
       dbg("parsed: " + state.todos.length + " todos");
       render();
